@@ -50,6 +50,20 @@ python tools/backup_readonly.py \
 
 ---
 
+## 第②.5步：生成 candidate CP 单元
+
+**目的**：把真机备份的 CP 单元 + A1 II 供体合并，产出写入所需的 candidate 色彩单元（chroma + 矩阵）。
+
+```bash
+python tools/build_candidate_cp.py --backup backups/body-<你的序列号>
+```
+
+产出 `build/candidate-unit-02a40001.bin`（8192 B）和 `build/candidate-unit-02a4000d.bin`（28672 B）。
+
+**经验**：这一步是纯离线、零相机写入的，用的是你第②步备份的真实单元（不是工厂默认），所以必须先做完备份。A7CR 的直接 READ40 单元读取会超时，所以单元是从备份快照里提取的，这也保证了「备份即来源」。
+
+---
+
 ## 第③步：只读 worker 真机预检
 
 **目的**：确认原生 worker 能在相机上以 root 执行（这是写入的前置能力验证，零固件写入）。

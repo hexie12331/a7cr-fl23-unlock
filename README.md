@@ -28,9 +28,11 @@
 ```
 a7cr-fl23-unlock/          ← 本仓库
 ├── README.md              ← 本说明
+├── oneclick.py            ← 一键总控入口（逐步确认，串起整个流程）
 ├── tools/
 │   ├── verify_service_readonly.py   ← 第①步：只读验证服务模式链路
 │   ├── backup_readonly.py           ← 第②步：完整只读备份（8 文件）
+│   ├── build_candidate_cp.py        ← 第②.5步：合并生成 candidate CP 单元
 │   ├── preflight_readonly.py        ← 第③步：只读 worker 真机预检
 │   └── install_fl23.py              ← 第④步：实际写入（不可逆）
 └── docs/
@@ -62,6 +64,18 @@ A7CR 在固件里其实**已经内置了 FL2/FL3 的完整处理代码**，只�
 
 ## 快速开始
 
+### 方式一：一键总控（推荐）
+
+完成 [docs/SETUP.md](docs/SETUP.md) 的准备后，直接运行：
+
+```bash
+python oneclick.py
+```
+
+它会逐步确认式地带你走完：环境自检 → 只读验证 → 备份 → 生成 candidate CP 单元 → worker 预检 → 写入。前三步零风险，写入前会两次确认。
+
+### 方式二：手动分步
+
 完整的分步操作见 [docs/SETUP.md](docs/SETUP.md)（准备）和 [docs/WORKFLOW.md](docs/WORKFLOW.md)（执行）。核心四步：
 
 ```bash
@@ -71,6 +85,9 @@ python tools/verify_service_readonly.py --against cache-a7cr/<generation>
 # ② 完整只读备份（产出 8 个文件 + 机身绑定）
 python tools/backup_readonly.py --workspace backups/body-<serial> \
     --backup-copy backups/body-<serial>-copy
+
+# ②.5 生成 candidate CP 单元（从备份 + A1 II 供体合并）
+python tools/build_candidate_cp.py --backup backups/body-<serial>
 
 # ③ 只读 worker 预检（确认 worker 能在相机以 root 执行）
 python tools/preflight_readonly.py

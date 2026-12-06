@@ -1,0 +1,73 @@
+[
+  {
+    "index": 0,
+    "a7c2_offset": "0x393570",
+    "a7cr_offset": "0x39378c",
+    "bytes": 5,
+    "a7cr_before_hex": "1b26034403",
+    "a7cr_after_hex": "4426444444",
+    "relocations": []
+  },
+  {
+    "index": 1,
+    "a7c2_offset": "0x3935bc",
+    "a7cr_offset": "0x3937d8",
+    "bytes": 20,
+    "a7cr_before_hex": "dbf338fc0321002845f61c4018bf002121502044",
+    "a7cr_after_hex": "dcf39ffa41f21901415cb9b145f61c400321f2e7",
+    "relocations": [
+      [
+        "0x3935bc",
+        "bl",
+        "0x76fb02",
+        "0x76fd1a"
+      ],
+      [
+        "0x3935c6",
+        "cbz",
+        "0x3935f8",
+        "0x393814"
+      ],
+      [
+        "0x3935ce",
+        "b",
+        "0x3935b6",
+        "0x3937d2"
+      ]
+    ]
+  },
+  {
+    "index": 2,
+    "a7c2_offset": "0x39358e",
+    "a7cr_offset": "0x3937aa",
+    "bytes": 2,
+    "a7cr_before_hex": "45f6",
+    "a7cr_after_hex": "15e0",
+    "relocations": []
+  },
+  {
+    "index": 3,
+    "a7c2_offset": "0x3935aa",
+    "a7cr_offset": "0x3937c6",
+    "bytes": 2,
+    "a7cr_before_hex": "0321",
+    "a7cr_after_hex": "0121",
+    "relocations": []
+  },
+  {
+    "index": 4,
+    "a7c2_offset": "0xd6ef90",
+    "a7cr_offset": "0xd6f1ac",
+    "bytes": 4,
+    "a7cr_before_hex": "04000000",
+    "a7cr_after_hex": "0e000000",
+    "relocations": [
+      [
+        "const",
+        "0x4",
+        "4",
+        "14"
+      ]
+    ]
+  }
+]

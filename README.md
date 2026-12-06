@@ -1,11 +1,18 @@
-# A7CR FL2/FL3 创意风格解锁工具（Windows）
+# A7CR 固件增强工具（Windows）— FL2/FL3 创意风格 + 自定义快门声音
 
-在 **Sony ILCE-7CR（A7CR）固件 2.01** 上解锁原厂隐藏的 **FL2 / FL3 创意风格（Creative Look）**，并提供一套**可复现、逐字节校验、带备份与回退**的 Windows 操作工具链。
+在 **Sony ILCE-7CR（A7CR）固件 2.01** 上：
 
-本仓库只包含**本次适配新增的 4 个执行脚本 + 操作说明**。固件逆向、原生 worker 构建等核心代码来自下列上游项目（MIT 许可），使用前需自行获取上游代码：
+- **解锁 FL2 / FL3 创意风格（Creative Look）**
+- **自定义电子快门声音**：把你喜欢的 MP3 换成相机快门音，带桌面 GUI
 
-- [QAQLeonard/a7c2-tools](https://github.com/QAQLeonard/a7c2-tools) — A7C2 桌面工具，提供跨平台的 USB 服务模式通信（`transport.Session`、`pmca`）与原生 worker 源码（`installer.c` / `wbi.c`）
-- [injectiver/a7cr-creative-look-tools](https://github.com/injectiver/a7cr-creative-look-tools) — A7CR 的 macOS 研究工具，提供离线候选推导链（`build_fl23_candidate.py`、`color_plan.py`、`build_native_workers.py`）与 A7CR 精确偏移
+整套工具提供**可复现、逐字节校验、带备份与回退**的 Windows 操作链。
+
+> **v2.0 新增**：自定义快门声音（桌面 GUI + 任意音频导入）。详见 [CHANGELOG.md](CHANGELOG.md) 与 [docs/SOUND.md](docs/SOUND.md)。
+
+本仓库只包含**执行脚本、worker 源码与操作说明**。固件逆向、原生 worker 构建等核心代码来自下列上游项目（MIT 许可），使用前需自行获取上游代码：
+
+- [QAQLeonard/a7c2-tools](https://github.com/QAQLeonard/a7c2-tools) — A7C2 桌面工具，提供跨平台 USB 服务模式通信（`transport`、`pmca`）与原生 worker 源码（`installer.c` / `wbi.c` / `sound_files.c`）
+- [injectiver/a7cr-creative-look-tools](https://github.com/injectiver/a7cr-creative-look-tools) — A7CR 的 macOS 研究工具，提供离线候选推导链与 A7CR 精确偏移
 - [lzh2016zzz/a7cr-fl23-research](https://github.com/lzh2016zzz/a7cr-fl23-research) — A7CR FL2/FL3 研究笔记（偏移来源）
 - [ma1co/OpenMemories](https://github.com/ma1co/OpenMemories) — PMCA 协议研究基础（间接）
 
@@ -13,7 +20,7 @@
 
 ## ⚠️ 严重警告（务必先读）
 
-1. **这是非官方第三方修改**，会直接改写相机固件分区里的 `appFw.so` 和 `cpapp-b.bin` 文件。
+1. **这是非官方第三方修改**，会直接改写相机固件分区里的 `appFw.so`、`cpapp-b.bin`，并在 `/usr/share/avsystemsound/` 下写入音频文件。
 2. **操作失败可能导致相机无法启动（变砖）**。虽然本工具包含逐字节校验和自动回滚，但**真实断电/超时场景没有任何人验证过**。
 3. **完整实机回退/救砖能力未经验证**。本工具能恢复「原版文件 + 原版设置」，但**不能保证**在相机已无法进服务模式时还能救回。
 4. 修改固件可能**违反索尼保修条款**。
@@ -23,85 +30,143 @@
 
 ---
 
+## 🔔 重要限制：快门声音**仅支持电子快门**
+
+**自定义快门声音只对「电子快门（Silent / Electronic Shutter）」生效。**
+
+- ✅ **电子快门声音**：可替换为你导入的任意音频
+- ❌ **机械快门声音**：**不支持**自定义（机械快门的物理机件声 + 内置音效无法通过本工具替换）
+
+原因：本工具的音频补丁写入的是相机声音注册表中的 **kind 3（电子快门）** 单元。机械快门使用另一组单元（kind 1/2/10–15），其声学链路与 64 字节静音尾段约束不同，未在本工具范围内实现。
+
+> 因此请把相机快门类型设为**电子快门**，并确认菜单「音频信号 / Audio Signals」为**开启**，才能听到你自定义的声音。
+
+---
+
 ## 目录结构
 
 ```
-a7cr-fl23-unlock/          ← 本仓库
-├── README.md              ← 本说明
-├── oneclick.py            ← 一键总控入口（逐步确认，串起整个流程）
+a7cr-fl23-unlock/                    ← 本仓库
+├── README.md                        ← 本说明
+├── CHANGELOG.md                     ← 版本更新记录（2.0）
+├── LICENSE
+├── oneclick.py                      ← FL2/FL3 一键总控（逐步确认）
+├── sound_studio.py                  ← 快门声音桌面 GUI 入口
+├── a7cr_sound/                      ← 快门声音 GUI + 音频转换模块
+│   ├── audio.py                     ← MP3/任意音频 → 相机原生 filter0
+│   ├── native_codec.py              ← filter0 编解码
+│   └── gui.py                       ← PySide6 主窗口
 ├── tools/
-│   ├── verify_service_readonly.py   ← 第①步：只读验证服务模式链路
-│   ├── backup_readonly.py           ← 第②步：完整只读备份（8 文件）
-│   ├── build_candidate_cp.py        ← 第②.5步：合并生成 candidate CP 单元
-│   ├── preflight_readonly.py        ← 第③步：只读 worker 真机预检
-│   └── install_fl23.py              ← 第④步：实际写入（不可逆）
+│   ├── FL2/FL3 解锁（1.0 保留）
+│   │   ├── verify_service_readonly.py
+│   │   ├── backup_readonly.py
+│   │   ├── build_candidate_cp.py
+│   │   ├── preflight_readonly.py
+│   │   └── install_fl23.py
+│   └── 快门声音（2.0 新增）
+│       ├── relocate_sound_windows.py   ← AP 19 窗口重定位（推导参考）
+│       ├── relocate_sound_cp.py        ← CP 5 窗口重定位（Thumb）
+│       ├── map_sound_helpers.py        ← helper 地址映射（推导参考）
+│       ├── build_sound_files.py        ← 构建音频文件写入 worker
+│       ├── build_sound_installer.py    ← 构建 24 窗口 installer worker
+│       ├── install_sound.py            ← 快门声音完整安装（含 WBI 失效）
+│       └── run_worker.py               ← 通用 worker 上传执行器
+├── native/                          ← 原生 worker C 源码
+│   ├── sound_files_worker.c         ← 写音频 + CSV（remount /usr）
+│   ├── mounts_worker.c              ← 只读 dump /proc/mounts
+│   └── scan_worker.c                ← 只读扫描声音注册表
+├── data/                            ← 已推导的窗口数据（无需重新推导）
+│   ├── sound-relocated-windows.json    ← AP 19 窗口
+│   └── sound-relocated-cp-windows.json ← CP 5 窗口
 └── docs/
-    ├── SETUP.md           ← 环境准备（软件、材料、上游代码获取）
-    └── WORKFLOW.md        ← 完整操作流程与经验总结
-
-（还需自行准备，见 docs/SETUP.md）
-a7c2-tools/                ← 上游 1（clone 得到，本脚本依赖其 src/fl23）
-a7cr-creative-look-tools/  ← 上游 2（clone 得到，本脚本依赖其离线构建产物）
+    ├── SETUP.md                     ← 环境准备
+    ├── WORKFLOW.md                  ← FL2/FL3 操作流程
+    └── SOUND.md                     ← 快门声音完整指南（2.0）
 ```
 
-本仓库的 4 个脚本依赖上述两个上游目录**与本仓库并列**放置（`../a7c2-tools`、`../a7cr-creative-look-tools`）。
+本仓库脚本依赖上游目录**与本仓库并列**放置（`../a7c2-tools`、`../a7cr-creative-look-tools`）。
 
 ---
 
 ## 一句话原理
 
-A7CR 在固件里其实**已经内置了 FL2/FL3 的完整处理代码**，只是默认被隐藏。解锁方式不是「重新签名整个固件」，而是：
+### FL2/FL3 创意风格
 
-1. 进入索尼**服务模式**（USB 身份从 `054C:0E86` 切到 `054C:0336`）
-2. 通过 **JIRITSU 文件协议**上传一个**原生 worker（.so）**到相机
-3. worker 在相机**运行中的 Linux 用户态**以 root 直接改写 `/usr/lib/appFw.so`（AP 程序）和 `/cp/cpapp-b.bin`（CP 程序）里的若干字节窗口
-4. 通过 **Backup 协议**写入两个色彩单元（chroma + 矩阵）和 AP 绑定
-5. 让 **WBI 保留镜像失效**（`image_drop → mode0`），强制相机重启后从修改后的文件重新加载
+A7CR 固件里**已内置 FL2/FL3 的完整处理代码**，只是默认隐藏。解锁不是「重签名整个固件」，而是：
 
-整个过程**不碰索尼的签名校验**（`is_sony_signed_update = False`），因为改的是「运行态文件」而非「重签名固件包」。
+1. 进入索尼**服务模式**（USB 身份 `054C:0E86` → `054C:0336`）
+2. 通过 **JIRITSU 文件协议**上传**原生 worker（.so）**
+3. worker 在相机**运行中的 Linux 用户态**以 root 改写 `/usr/lib/appFw.so` 和 `/cp/cpapp-b.bin` 里的若干字节窗口
+4. 通过 **Backup 协议**写入色彩单元与 AP 绑定
+5. 让 **WBI 保留镜像失效**，强制重启后从修改后的文件重新加载
+
+### 自定义快门声音
+
+相机启动时会读取 `/usr/share/avsystemsound/` 下的声音描述文件。本工具：
+
+1. 把 MP3 转成相机原生 **filter0** 音频格式（每 32 字节块 = 1 控制字节 + 31 残差，≤51200 字节、64 字节对齐）
+2. 写入 `custom-shutter.bin`（音频）+ `custom.txt`（描述 CSV，kind 3 = 电子快门）
+3. 改 `appFw.so` 的 19 处代码窗口，让启动加载器改读 `custom.txt` 而非原厂 `beeplist.txt`
+4. 改 `cpapp-b.bin` 的 5 处窗口，启用电子快门自定义音效开关
+5. WBI 失效 + 冷启动生效
 
 ---
 
 ## 快速开始
 
-### 方式一：一键总控（推荐）
+### FL2/FL3 创意风格
 
-完成 [docs/SETUP.md](docs/SETUP.md) 的准备后，直接运行：
+完成 [docs/SETUP.md](docs/SETUP.md) 准备后：
 
 ```bash
 python oneclick.py
 ```
 
-它会逐步确认式地带你走完：环境自检 → 只读验证 → 备份 → 生成 candidate CP 单元 → worker 预检 → 写入。前三步零风险，写入前会两次确认。
+逐步确认式：环境自检 → 只读验证 → 备份 → 生成 candidate CP 单元 → worker 预检 → 写入。前三步零风险，写入前两次确认。
 
-### 方式二：手动分步
+手动分步见 [docs/SETUP.md](docs/SETUP.md) 与 [docs/WORKFLOW.md](docs/WORKFLOW.md)。
 
-完整的分步操作见 [docs/SETUP.md](docs/SETUP.md)（准备）和 [docs/WORKFLOW.md](docs/WORKFLOW.md)（执行）。核心四步：
+### 自定义电子快门声音
+
+**方式一：桌面 GUI（推荐）**
 
 ```bash
-# ① 只读验证（确认工具链在你机身上可用）
-python tools/verify_service_readonly.py --against cache-a7cr/<generation>
-
-# ② 完整只读备份（产出 8 个文件 + 机身绑定）
-python tools/backup_readonly.py --workspace backups/body-<serial> \
-    --backup-copy backups/body-<serial>-copy
-
-# ②.5 生成 candidate CP 单元（从备份 + A1 II 供体合并）
-python tools/build_candidate_cp.py --backup backups/body-<serial>
-
-# ③ 只读 worker 预检（确认 worker 能在相机以 root 执行）
-python tools/preflight_readonly.py
-
-# ④ 实际写入（不可逆，务必先读 WORKFLOW.md 的风险确认）
-python tools/install_fl23.py --battery-percent <电量> --backup backups/body-<serial>
+pip install PySide6 numpy scipy imageio-ffmpeg
+python sound_studio.py
 ```
+
+窗口四步：① 导入 MP3/音频 → ② 选片段（≤2 秒）+ 音量 → ③ 转换预览 + 试听 → ④ 写入相机。
+
+**方式二：命令行**
+
+```bash
+# 1) 转换音频（生成 native .bin）
+python -c "from a7cr_sound import audio; print(audio.convert('你的.mp3', 'out_work', duration=1.0, peak=0.4))"
+
+# 2) 构建两个 worker（需 ../a7c2-tools 已 clone）
+python tools/build_sound_files.py --native out_work/custom-native.bin --out build/sound_files.so
+python tools/build_sound_installer.py --out build/sound_installer.so
+
+# 3) 只读预检查（零写入）
+python tools/install_sound.py --check-only
+
+# 4) 实际写入（含音频 + 24 窗口 + WBI 失效）
+python tools/install_sound.py --install --battery-percent 80 --native out_work/custom-native.bin
+```
+
+完整细节、写入顺序、踩坑与验证方法见 [docs/SOUND.md](docs/SOUND.md)。
 
 ---
 
 ## 实测记录
 
-本工具链于 2026-12-05 在一台 ILCE-7CR（固件 2.01）上完成端到端实测：只读备份 → 离线逆向 → worker 构建 → 真机写入 → 冷启动 → 重连核验，全链路通过。详细过程与经验见 [docs/WORKFLOW.md](docs/WORKFLOW.md)。
+- **2026-12-05**：FL2/FL3 创意风格在 ILCE-7CR（固件 2.01）完成端到端实测，全链路通过。
+- **2026-12-06**：**自定义电子快门声音**在同一台 A7CR 上首次验证成功——MP3 → native codec → 文件写入 → 24 窗口程序补丁 → WBI 失效 → 冷启动，电子快门声音被替换为自定义音频。见 [docs/SOUND.md](docs/SOUND.md)。
+
+---
 
 ## 许可
 
-本仓库的 4 个脚本与文档以 MIT 许可发布（见 LICENSE）。上游项目的代码版权归各自作者，使用前请遵守其 LICENSE 与 NOTICE。索尼固件、解密产物、色彩校准数据、worker 构建产物**不属于本仓库许可范围**，也不随本仓库分发（需用户按说明自行生成）。
+本仓库的脚本、worker 源码与文档以 MIT 许可发布（见 LICENSE）。上游项目的代码版权归各自作者，使用前请遵守其 LICENSE 与 NOTICE。
+
+索尼固件、解密产物、色彩校准数据、**用户音频**、worker 构建产物（.so）**不属于本仓库许可范围**，也不随本仓库分发（需用户按说明自行生成）。

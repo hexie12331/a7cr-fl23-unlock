@@ -15,6 +15,7 @@
 - [injectiver/a7cr-creative-look-tools](https://github.com/injectiver/a7cr-creative-look-tools) — A7CR 的 macOS 研究工具，提供离线候选推导链与 A7CR 精确偏移
 - [lzh2016zzz/a7cr-fl23-research](https://github.com/lzh2016zzz/a7cr-fl23-research) — A7CR FL2/FL3 研究笔记（偏移来源）
 - [ma1co/OpenMemories](https://github.com/ma1co/OpenMemories) — PMCA 协议研究基础（间接）
+- [solomontsao/a7cr-fully-unlocked](https://github.com/solomontsao/a7cr-fully-unlocked) — A7CR 第三方固件「SD 六槽位创意外观」（v2.50 / v2.51 布局变体，带图形界面）。本仓库快门声的 24 个补丁窗口与其改动区间**零重叠**，故两者可叠加使用
 
 ---
 
@@ -155,6 +156,18 @@ python tools/install_sound.py --install --battery-percent 80 --native out_work/c
 ```
 
 完整细节、写入顺序、踩坑与验证方法见 [docs/SOUND.md](docs/SOUND.md)。
+
+### 离线 HTML 工具（可选，无需安装）
+
+单文件、纯离线的网页工具 `a7cr6-lut-builder-v10.html`（Release 附件，双击即用）：
+
+- **⑥ 制作快门声**：选音频 → 机身原生 filter0 编码 → `custom-shutter.bin` + `custom.txt` → 一键素材包
+- **⑦ 替换声音**：相机已装补丁后的换声音流程、兼容性说明与参考来源
+- ⑥ 内含**电脑配置表**（OS / Python 3.9+ / pip 依赖 / ziglang / Zadig 装 WinUSB / 项目目录 / 路径 / 耗时），首次安装补丁前照着配一次即可
+
+其 filter0 编码器与本仓库 `a7cr_sound/native_codec.py` **逐字节一致**（已交叉验证），用它产出的音频可放心写入。
+
+下载：<https://github.com/hexie12331/a7cr-fl23-unlock/releases/download/v2.1/a7cr6-lut-builder-v10.html>
 
 ---
 

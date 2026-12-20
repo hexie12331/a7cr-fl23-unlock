@@ -1,5 +1,26 @@
 # 更新记录
 
+## v2.1 (2026-12-20) — 离线 HTML 工具（v10）+ 上游项目清单更新
+
+### 新增
+
+- **Release 附件 `a7cr6-lut-builder-v10.html`**：单文件、纯离线网页工具，双击即用。
+  - ①~⑤ 页签：A7CR 创意外观（a7look → A7CR6.BIN v7 生成、解析校验、图标实验室、内置自检、云端 LUT 库）
+  - ⑥ 页签「制作快门声」：选音频 → 机身原生 filter0 编码 → `custom-shutter.bin` + `custom.txt` → 一键素材包
+  - ⑦ 页签「替换声音」：相机已装补丁后的换声音流程、兼容性说明与参考来源
+  - ⑥ 内新增**电脑配置表**：操作系统 / Python 3.9+ / `pip install -r requirements.txt` / ziglang /
+    Zadig 给 `054C:0E8A` 与 `054C:0336` 装 WinUSB / 项目目录 / 路径 / 磁盘 / 耗时 ——
+    首次安装补丁前照着配一次即可，之后换声音复用同一套环境。
+- 该 HTML 的 filter0 编码器与本仓库 `a7cr_sound/native_codec.py` **逐字节一致**（已交叉验证），
+  用它产出的音频可放心写入相机。
+- 下载：<https://github.com/hexie12331/a7cr-fl23-unlock/releases/download/v2.1/a7cr6-lut-builder-v10.html>
+
+### 上游项目清单
+
+- 新增 [solomontsao/a7cr-fully-unlocked](https://github.com/solomontsao/a7cr-fully-unlocked)：
+  A7CR 第三方固件「SD 六槽位创意外观」（v2.50 / v2.51 布局变体，带图形界面）。
+  它对 `appFw.so` 的改动区间与本仓库快门声的 24 个补丁窗口**零重叠**，故两者可叠加使用。
+
 ## v2.0 (2026-12-06) — 自定义电子快门声音
 
 ### 新增
